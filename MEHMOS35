@@ -1,0 +1,120 @@
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/xHeptc/Kavo-UI-Library/main/source.lua"))()
+local Window = Library.CreateLib("MEHMOS AUTO WIN", "DarkTheme")
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+repeat task.wait() until LocalPlayer.Character
+repeat task.wait() until workspace.CurrentCamera
+
+local targetCFrame1 = CFrame.new(1000.9448, 100.18121, -1149.0929, 0.03497583, 5.8380117e-08, -0.99938816, 6.5339989e-08, 1, 6.0702575e-08, 0.99938816, -6.7423137e-08, 0.03497583)
+local targetCFrame2 = CFrame.new(1007.7783, 82.784233, -1127.5773, 0.99998027, 2.8778496e-08, -0.0062820059, -2.8659525e-08, 1, 1.902861e-08, 0.0062820059, -1.8848194e-08, 0.99998027)
+local currentTarget = 1
+local switchDelay = 0.5
+
+local autoWinEnabled = false
+local autoWinConnection = nil
+
+local function startAutoWin()
+    if autoWinConnection then return end
+    
+    autoWinConnection = RunService.Heartbeat:Connect(function()
+        pcall(function()
+            local character = LocalPlayer.Character
+            if not character then return end
+            
+            local humanoid = character:FindFirstChildOfClass("Humanoid")
+            local rootPart = character:FindFirstChild("HumanoidRootPart")
+            
+            if humanoid and rootPart and humanoid.Health > 0 then
+                local targetCFrame = currentTarget == 1 and targetCFrame1 or targetCFrame2
+                rootPart.CFrame = targetCFrame
+                
+                local camera = workspace.CurrentCamera
+                if camera then
+                    local lookVector = camera.CFrame.LookVector
+                    humanoid:Move(Vector3.new(lookVector.X, 0, lookVector.Z), true)
+                end
+            end
+        end)
+    end)
+    
+    task.spawn(function()
+        while autoWinEnabled do
+            task.wait(switchDelay)
+            currentTarget = currentTarget == 1 and 2 or 1
+        end
+    end)
+end
+
+local function stopAutoWin()
+    if autoWinConnection then
+        autoWinConnection:Disconnect()
+        autoWinConnection = nil
+    end
+    
+    local character = LocalPlayer.Character
+    if character then
+        local humanoid = character:FindFirstChildOfClass("Humanoid")
+        if humanoid then
+            humanoid:Move(Vector3.new(0, 0, 0), false)
+        end
+    end
+end
+
+local function toggleAutoWin(state)
+    autoWinEnabled = state
+    
+    if autoWinEnabled then
+        startAutoWin()
+    else
+        stopAutoWin()
+    end
+end
+
+local MainTab = Window:NewTab("Main")
+local MainSection = MainTab:NewSection("Auto Win System")
+
+MainSection:NewToggle("Auto Win", "Toggle automatic win system", function(state)
+    toggleAutoWin(state)
+end)
+
+MainSection:NewKeybind("Toggle Keybind", "Press E to toggle", Enum.KeyCode.E, function()
+    autoWinEnabled = not autoWinEnabled
+    toggleAutoWin(autoWinEnabled)
+end)
+
+MainSection:NewButton("Stop All", "Emergency stop", function()
+    autoWinEnabled = false
+    stopAutoWin()
+end)
+
+local SettingsTab = Window:NewTab("Settings")
+local SettingsSection = SettingsTab:NewSection("Configuration")
+
+SettingsSection:NewSlider("Switch Speed", "Time between locations (seconds)", 5, 0.1, function(value)
+    switchDelay = value
+end)
+
+
+
+local InfoTab = Window:NewTab("Info")
+local InfoSection = InfoTab:NewSection("Information")
+
+InfoSection:NewLabel("Script by MEHMOS35")
+InfoSection:NewLabel("Press E to toggle Auto Win")
+InfoSection:NewLabel("Use toggle or keybind to control")
+InfoSection:NewLabel("")
+InfoSection:NewLabel("Features:")
+InfoSection:NewLabel("- Auto switch between 2 locations")
+
+
+LocalPlayer.CharacterAdded:Connect(function()
+    task.wait(1)
+    if autoWinEnabled then
+        stopAutoWin()
+        task.wait(0.5)
+        startAutoWin()
+    end
+end)
